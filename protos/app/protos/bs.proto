@@ -1,0 +1,150 @@
+// 使用proto3协议
+syntax = "proto3";
+
+package xstrategy;
+
+/*
+ * 协议描述
+ *
+ * 本协议主要用来与 Backer 策略服务器进行交互来完成策略的测试和结果的回传。
+ *
+ * - 消息 StrategyRequest 是用来发送策略测试请求的，包含了创建和运行策略所需要的全部参数
+ * - 消息 StrategyResult 是用来发送策略测试结果的，包含了策略运行结果
+ * - 方法 run 是唯一的方法
+ */
+
+// 数据源
+message DataSource {
+    string tag = 1;
+    string since = 2;
+    string until = 3;
+}
+
+// 交易参数
+message TradingParams {
+    bool is_t0 = 1;
+    bool shortable = 2;
+    bool instant_fill = 3;
+    bool record_daily_position = 4;
+    string mode = 5;
+    string fill_type = 6;
+    double stop_limit = 7;
+    double slippage = 8;
+}
+
+// 保证金模型参数
+message MarginParams {
+    string type = 1;
+
+    double risk_free_rate = 2;
+    double margin_cash_cost = 3;
+    double margin_security_cost = 4;
+    double margin_cash_ratio = 5;
+    double margin_ratio_long = 6;
+    double margin_ratio_short = 7;
+    int32 annualization_factor = 8;
+}
+
+// 成本模型参数
+message CostParams {
+    string type = 1;
+
+    double commission_rate = 2;
+    double min_commission = 3;
+    double tax_rate = 4;
+}
+
+// 每日损益
+message PnL {
+    int64 dt = 1;
+    double cash = 2;
+    double cost = 3;
+    double net_value = 4;
+    double market_value = 5;
+    double turnover= 6;
+}
+
+// 证券持仓
+message Position {
+    string sid = 1;
+    bool is_t0 = 2;
+    bool shortable = 3;
+    double quantity = 4;
+    double quantity_occupied = 5;
+    double quantity_onway = 6;
+    double quantity_tradable = 7;
+    double market_value = 8;
+    double margin_balance = 9;
+    double cost_for_mtm = 10;
+    double cost_accumulated = 11;
+    double borrowed_cost = 12;
+    double total_borrowed_cost = 13;
+    double borrowed_volume = 14;
+    double borrowed_value = 15;
+}
+
+// 缓存委托
+message Order {
+    int64 id = 1;
+    string sid = 2;
+    double limit_price = 3;
+    int64 created_dt = 4;
+    int64 end_dt = 5;
+    double filled_price = 6;
+    double cost = 7;
+    double qty = 8;
+    double filled_qty = 9;
+    int32 side = 10;    // 枚举的值
+    int32 status = 11;  // 枚举的值
+}
+
+
+// 策略测试请求
+// NOTE 请求无需发送历史 PnL 列表
+message StrategyRequest {
+    string name = 1;                        // 策略名
+    string account_id = 2;                  // 账户 id
+    double cash = 3;                        // 初始资金
+    bytes content = 4;                      // 策略代码
+    DataSource datasource = 5;              // 数据源
+    TradingParams trading_params = 6;       // 交易参数
+    MarginParams margin_params = 7;         // 保证金模型参数
+    CostParams cost_params = 8;             // 成本模型参数
+    repeated Position positions = 9;        // 初始持仓
+    int64 cur_oid = 10;                     // 当前委托 id
+    int64 cur_dt = 11;                      // 当前时间
+    repeated Order cached_orders = 12;      // 缓存委托
+    string extra_params = 13;               // json 形式的额外参数
+}
+
+// 策略测试结果
+// NOTE 结果需要发送历史 PnL 列表
+message StrategyResult {
+    double cash = 1;                        // 当前资金
+    int64 cur_oid = 2;                      // 当前委托 id
+    int64 cur_dt = 3;                       // 当前时间
+    string extra_params = 4;                // json 形式的额外参数
+    repeated Position positions = 5;        // 当前持仓
+    repeated Order cached_orders = 6;       // 缓存委托
+    repeated PnL pnls = 7;                  // 每日损益
+
+}
+
+// 流式策略计算应答
+message StrategyResponse {
+    int32 progress = 1;           // 当前进度，范围为 0-100
+    StrategyResult result = 2;    // 策略测试结果
+}
+
+
+// 测试连通性的请求
+message Ping {}
+// 测试连通性的应答
+message Pong {}
+
+service BackerService {
+    // 运行策略
+    rpc run(StrategyRequest) returns (stream StrategyResponse);
+    // 测试连通性
+    rpc ping(Ping) returns (Pong);
+}

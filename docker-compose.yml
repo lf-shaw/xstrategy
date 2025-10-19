@@ -1,0 +1,86 @@
+services:
+  # 数据库
+  db:
+    image: postgres:14.1-alpine
+    container_name: ${APP_NAME}-db
+    restart: always
+    expose:
+      - "5432"
+    volumes:
+      - ./data/db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-d", "xapp", "-U", "xapp"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    environment:
+      POSTGRES_USER: 'xapp'
+      POSTGRES_PASSWORD: 'xapp'
+      POSTGRES_DB: 'xapp'
+
+  # redis cache
+  redis:
+    image: redis:latest
+    container_name: ${APP_NAME}-redis
+    restart: always
+    volumes:
+      - ./redis/data:/data
+      - ./redis/logs:/logs
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD", "redis-cli","ping"]
+      interval: 10s
+      timeout: 30s
+      retries: 3
+
+  # xapp backend
+  xapp:
+    build:
+      dockerfile: Dockerfile
+    image: ${DOMAIN}/${APP_NAME}
+    container_name: ${APP_NAME}-backend
+    # user: "1000:1000"
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_AUTH_URI: ${OIDC_AUTH_URI}
+      OIDC_TOKEN_URI: ${OIDC_TOKEN_URI}
+      OIDC_USERINFO_URI: ${OIDC_USERINFO_URI}
+      OIDC_REDIRECT_URI: ${OIDC_REDIRECT_URI}
+      SECRET_KEY: ${SECRET_KEY}
+      SMTP_SERVER: ${SMTP_SERVER}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      MODE: ${MODE}
+      DATASOURCE_SERVER_ADDRESS: ${DATASOURCE_SERVER_ADDRESS}
+    ports:
+      - ${PORT}:8077
+    volumes:
+      - ./app:/code/app
+      - ${STRATEGY_DIR}:/strategy/user_data
+      - ${STRATEGY_TEMPLATES_DIR}:/strategy/templates
+    healthcheck:
+      test: ["CMD", "curl","localhost:8077/docs"]
+
+  # 策略服务器
+  backer:
+    build:
+      dockerfile: backer.Dockerfile
+    image: ${DOMAIN}/${APP_NAME}-backer
+    container_name: ${APP_NAME}-backer
+    expose:
+      - 50051
+    ports:
+      - 3001:3001
+    restart: always
+    healthcheck:
+      test: ["CMD", "python","/backer/ping.py"]
+    environment:
+      DATASOURCE_SERVER_ADDRESS: ${DATASOURCE_SERVER_ADDRESS}

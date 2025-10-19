@@ -1,0 +1,27 @@
+*.pyc
+*pb2*
+tester/data/*
+redis/*
+data/*
+
+# frontend
+frontend/node_modules
+frontend/.DS_Store
+frontend/dist
+frontend/dist-ssr
+frontend/*.local
+frontend/.eslintcache
+frontend/report.html
+frontend/vite.config.*.timestamp*
+frontend/yarn.lock
+frontend/npm-debug.log*
+frontend/.pnpm-error.log*
+frontend/.pnpm-debug.log
+frontend/tests/**/coverage/
+frontend/.idea
+frontend/*.suo
+frontend/*.ntvs*
+frontend/*.njsproj
+frontend/*.sln
+frontend/tsconfig.tsbuildinfo
+

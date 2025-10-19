@@ -1,0 +1,16 @@
+setuptools
+fastapi[all]>=0.115.6
+fastapi-users>=14.0.0
+fastapi-users-db-sqlalchemy>=6.0.0
+httpx-oauth>=0.16.0
+passlib>=1.7.4
+asyncpg>=0.30.0
+aiosmtplib>=3.0.2
+redis>=5.2.1
+makefun>=1.15.6
+sqlalchemy[asyncio]>=2.0.0
+bcrypt>=4.2.0
+grpcio>=1.69.0
+grpcio-tools>=1.69.0
+grpcio-status>=1.69.0
+protobuf>=5.29.2
